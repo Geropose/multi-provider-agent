@@ -1,0 +1,12 @@
+gradio[oauth]
+requests
+pandas
+smolagents
+litellm
+ddgs
+markdownify
+openpyxl
+pypdf
+python-docx
+python-pptx
+faster-whisper

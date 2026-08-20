@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Secrets
+.env
+
+# Benchmark data. GAIA is a gated dataset: its questions ship with ground-truth
+# answers, and redistributing them would let anyone score without solving
+# anything. See docs/SETUP.md for how to obtain your own copy.
+data/gaia_validation.jsonl
+data/attachments/
+data/results.json
+downloads/
+
+# OS
+.DS_Store
+Thumbs.db
