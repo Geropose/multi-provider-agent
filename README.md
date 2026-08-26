@@ -116,8 +116,9 @@ The local harness predicting the official result exactly is the more useful
 number: it means further changes can be measured without spending submissions.
 
 Of the eight misses: one requires a chess engine, two require multi-hop
-research, and five were near-misses — one extra word, one extra number, one
-wrong surname.
+research, one ran out of steps looping over a PDF it could not extract text
+from, and four were near-misses — a list with four extra numbers, one of two
+surnames wrong, a list in the wrong order, and the wrong country code.
 
 ## Getting started
 

@@ -47,6 +47,14 @@ number is not applies in full.
 `task_id` is truncated to its first 8 characters. Failure categories are defined
 in the next section.
 
+> **This run predates the current normalizer.** The recorded answers are what
+> the agent produced at the time, not what `src/answer.py` would produce from
+> the same output today. The clearest case is `bda648d7`, whose stored `answer`
+> is a fragment of the model's own reasoning beginning `"Thought: ..."`;
+> `normalize()` at HEAD turns that same string into `"unknown"`. **The score is
+> unaffected** — `"unknown"` is still wrong against the expected answer, so the
+> question remains a miss and the total stays 12/20.
+
 | task_id | Attachment | Correct | Failure category |
 |---|---|---|---|
 | `a1e91b78` | none | yes | -- |
@@ -100,6 +108,15 @@ bytes with no text-extraction path, leaving the agent looping over binary until
 its step budget ran out. The fourth is vision: the image tool cannot transcribe
 a chess position reliably enough to reason over it. These are capability gaps in
 `src/tools.py`, not model failures.
+
+**One of these misses became a test.** The PDF case above (`bda648d7`) is where
+the regression case in `src/answer.py` commented *"Observed: the agent left its
+own reasoning as the answer"* comes from. The run surfaced a failure mode nobody
+had anticipated — the agent emitting a `"Thought: ..."` fragment where a final
+answer belonged, and the normalizer passing it through verbatim. That string was
+trimmed into a fixture, and `normalize()` now collapses it to `"unknown"`
+instead. It is the one place in this document where a specific observed failure
+is traceable to a specific test that keeps it from returning silently.
 
 **Reasoning — 3.** The agent retrieved the right source and drew the wrong
 conclusion from it. The characteristic shape is partially correct: the right
