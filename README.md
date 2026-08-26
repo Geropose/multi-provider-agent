@@ -107,7 +107,7 @@ failure. They are fixed in different files.
 
 | Metric | Value |
 |---|---|
-| Score on the course evaluation set | **12/20 (60%)** |
+| Score on the course evaluation set | **12/20 (60%)** — [per-question breakdown](docs/RESULTS.md) |
 | Local score vs. official grader | **Identical** (12/20 both) |
 | Questions attempted | 20/20, no unhandled exceptions, no empty answers |
 | Model used for the reported run | `qwen2.5-coder:32b` via local Ollama |
