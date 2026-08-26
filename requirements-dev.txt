@@ -1,0 +1,6 @@
+# Development and CI only. Kept separate from requirements.txt so the runtime
+# dependency set stays exactly what the reported benchmark run used.
+# Frozen 2026-08-26, same policy as requirements.txt.
+-r requirements.txt
+pytest==9.1.1
+ruff==0.16.2

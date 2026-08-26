@@ -130,13 +130,17 @@ exist and be public so the code is inspectable.
 ## Tests
 
 ```bash
-python -m src.answer
+pip install -r requirements-dev.txt
+pytest
 ```
 
-Runs 20 regression cases over the normalizer — no API key, no network. Each
-case corresponds to a real failure mode observed during development.
+68 tests, no API key and no network. They cover the two deterministic layers:
+21 regression cases over the answer normalizer, and provider failure
+classification — whether an error means wait, rotate, or propagate. Each
+normalizer case corresponds to a real failure mode observed during development.
 
-There is no broader test suite. See the limitations section of
+The agent loop and the tools are not covered, because both need a live model or
+live network. See the limitations section of
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Diagnostics

@@ -10,7 +10,8 @@ difference between a point and a zero. The instruction reduces how often that
 happens; this layer removes it.
 
 Deterministic on purpose: no tokens, no network, microseconds, and testable
-without an API key (`python -m src.answer`).
+without an API key. The regression cases live in tests/test_answer.py; each one
+came from a run this module got wrong.
 """
 
 import re
@@ -102,46 +103,3 @@ def normalize(raw):
             return _reject_prose(", ".join(items))
 
     return _reject_prose(_clean_item(text))
-
-
-if __name__ == "__main__":
-    CASES = [
-        ("FINAL ANSWER: 42", "42"),
-        ("Blah blah.\nFINAL ANSWER: Los Angeles", "Los Angeles"),
-        ("The final answer is: **Paris**.", "Paris"),
-        ("FINAL ANSWER: 1,234", "1234"),
-        ("FINAL ANSWER: $1,500", "1500"),
-        ("FINAL ANSWER: 3, 1, 4, 1, 5", "3, 1, 4, 1, 5"),
-        ("FINAL ANSWER: cat,dog,  bird", "cat, dog, bird"),
-        ('FINAL ANSWER: "White"', "White"),
-        ("FINAL ANSWER: 12345.67", "12345.67"),
-        ("Long reasoning...\n\nFINAL ANSWER: **Wojciech**", "Wojciech"),
-        ("FINAL ANSWER: 89706.00 USD", "89706.00"),
-        (None, ""),
-        # Observed during a benchmark run: out of steps with the answer written
-        # but never executed. Previously scored as a miss.
-        ('Total of 3 studio albums.\n\n```python\nfinal_answer("3")\n```', "3"),
-        ("long reasoning\nfinal_answer(42)", "42"),
-        ('final_answer("Saint Petersburg")', "Saint Petersburg"),
-        ('tried final_answer("wrong") then final_answer("right")', "right"),
-        ("FINAL ANSWER: Paris", "Paris"),
-        # Observed: the agent left its own reasoning as the answer.
-        ("Thought: Since we can't use tools to directly extract text from PDFs "
-         "or import additional libraries, I will attempt to manually locate the "
-         "relevant information by searching within a large portion of the data",
-         "unknown"),
-        # A long but legitimate list must survive.
-        ("FINAL ANSWER: 132, 133, 134, 197, 245", "132, 133, 134, 197, 245"),
-        # So must a long single token.
-        ("FINAL ANSWER: " + "a" * 130, "a" * 130),
-    ]
-
-    failures = 0
-    for given, expected in CASES:
-        got = normalize(given)
-        if got != expected:
-            failures += 1
-            print(f"FAIL  {given!r} -> {got!r}   (expected {expected!r})")
-        else:
-            print(f"ok    {given!r} -> {got!r}")
-    print(f"\n{len(CASES) - failures}/{len(CASES)} cases pass")

@@ -110,13 +110,16 @@ a chess position reliably enough to reason over it. These are capability gaps in
 `src/tools.py`, not model failures.
 
 **One of these misses became a test.** The PDF case above (`bda648d7`) is where
-the regression case in `src/answer.py` commented *"Observed: the agent left its
-own reasoning as the answer"* comes from. The run surfaced a failure mode nobody
-had anticipated — the agent emitting a `"Thought: ..."` fragment where a final
-answer belonged, and the normalizer passing it through verbatim. That string was
-trimmed into a fixture, and `normalize()` now collapses it to `"unknown"`
-instead. It is the one place in this document where a specific observed failure
-is traceable to a specific test that keeps it from returning silently.
+the regression case in `tests/test_answer.py` commented *"Observed: the agent
+left its own reasoning as the answer"* comes from. The run surfaced a failure
+mode nobody had anticipated — the agent emitting a `"Thought: ..."` fragment
+where a final answer belonged, and the normalizer passing it through verbatim.
+It is now pinned twice: once as a trimmed fixture, and once as the exact string
+this run recorded, so that any future change to the prose rejection is measured
+against what the agent actually emitted rather than a paraphrase. `normalize()`
+collapses both to `"unknown"`. It is the one place in this document where a
+specific observed failure is traceable to a specific test that keeps it from
+returning silently.
 
 **Reasoning — 3.** The agent retrieved the right source and drew the wrong
 conclusion from it. The characteristic shape is partially correct: the right

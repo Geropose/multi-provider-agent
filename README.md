@@ -2,6 +2,7 @@
 
 A GAIA benchmark agent that keeps working when the LLM provider does not.
 
+[![CI](https://github.com/Geropose/multi-provider-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Geropose/multi-provider-agent/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-complete-brightgreen.svg)]()
@@ -25,6 +26,11 @@ limit smaller than a single agent request. Each needed a different response, and
 telling them apart turned out to be the difference between a run that finishes
 and a run that stalls. The agent now runs against five interchangeable backends
 and classifies failures by what will actually fix them.
+
+**This repository is a curated republication.** The code predates it: the
+project was reorganized, renamed, documented and published here as a single
+starting point, so the commit history begins at publication rather than at
+development.
 
 ## Key features
 
