@@ -67,6 +67,21 @@ SPACE_OWNER = os.environ.get("SPACE_OWNER", "").strip().lower()
 # can work. Locally, the way to run the agent is scripts/run_local.py.
 IN_SPACE = bool(os.environ.get("SPACE_ID"))
 
+# The only free Space hardware is ZeroGPU, and ZeroGPU refuses to start an app
+# that defines no @spaces.GPU function ("No @spaces.GPU function detected
+# during startup"). Nothing here needs a GPU -- every model is a remote API --
+# so this function exists only to satisfy that startup check and is never
+# called. The `spaces` package is only present inside a Space; elsewhere this
+# is skipped.
+try:
+    import spaces
+
+    @spaces.GPU
+    def _zerogpu_startup_check():
+        return None
+except ImportError:
+    pass
+
 RESULTS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "docs", "RESULTS.md")
 
