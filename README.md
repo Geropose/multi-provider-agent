@@ -2,6 +2,7 @@
 
 A GAIA benchmark agent that keeps working when the LLM provider does not.
 
+[![Open in Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Space-blue)](https://huggingface.co/spaces/G33R0/multi-provider-agent)
 [![CI](https://github.com/Geropose/multi-provider-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Geropose/multi-provider-agent/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -156,9 +157,10 @@ reporting a score.
 Run the tests with `pip install -r requirements-dev.txt` and then `pytest`.
 They need no API key and no network.
 
-`app.py` is built to run as a HuggingFace Space. The answer normalizer and the
-benchmark results run there without a key; the full evaluation is restricted to
-the Space owner, because it spends that Space's provider quota.
+The answer normalizer and the benchmark results are live at
+[huggingface.co/spaces/G33R0/multi-provider-agent](https://huggingface.co/spaces/G33R0/multi-provider-agent),
+where they run without a key. The full evaluation there is restricted to the
+Space owner, because it spends that Space's provider quota.
 
 Full instructions: [docs/SETUP.md](docs/SETUP.md).
 Design rationale and decision records: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

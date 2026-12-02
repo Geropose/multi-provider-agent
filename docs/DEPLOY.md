@@ -67,11 +67,14 @@ a 32B model, so the `ollama` backend cannot run in a Space; any of `gemini`,
 across all of them.
 
 **On hardware.** HuggingFace's free tier has changed more than once, and at the
-time of writing the free option is ZeroGPU rather than a CPU instance. That is
-fine here: ZeroGPU allocates a GPU only inside functions marked with
-`@spaces.GPU`, and there are none, so this app runs on its CPU allocation and
-behaves the same as it would on a CPU instance. Nothing in the code assumes
-either one. Pick whichever tier is free when you read this.
+time of writing the free option is ZeroGPU rather than a CPU instance;
+switching a Space to `cpu-basic` returns `402 Payment Required` without a PRO
+subscription. ZeroGPU allocates a GPU only inside functions marked with
+`@spaces.GPU`, but it refuses to start an app that defines none: the Space
+fails with `No @spaces.GPU function detected during startup`. `app.py`
+therefore defines one no-op function under that decorator, which is never
+called. Everything else runs on the CPU allocation, exactly as it would on a
+CPU instance.
 
 **3. Create the `space` branch.**
 
@@ -89,7 +92,10 @@ emoji: 🎯
 colorFrom: indigo
 colorTo: blue
 sdk: gradio
+sdk_version: 6.24.0
+python_version: "3.12"
 app_file: app.py
+hf_oauth: true
 pinned: false
 license: mit
 ---
@@ -98,14 +104,30 @@ A GAIA benchmark agent that keeps working when the LLM provider does not.
 Source, architecture notes and results: https://github.com/Geropose/multi-provider-agent
 ```
 
-Then commit and push:
+`hf_oauth: true` is what makes the login button work; without it the owner
+cannot sign in and the full evaluation is unreachable for everyone.
+`sdk_version` and `python_version` match `requirements.txt`, so the Space does
+not install one Gradio and then replace it with another.
+
+Commit it:
 
 ```bash
 git add README.md
 git commit -m "chore: Space configuration for the space branch"
-git remote add space https://huggingface.co/spaces/<your-username>/multi-provider-agent
-git push space space:main
 git checkout main
+```
+
+**4. Upload the branch.** A Space created through the web form already has a
+commit of its own, so `git push` to it is rejected as non-fast-forward unless
+forced. Uploading a clean export of the branch avoids that, and `git archive`
+includes only tracked files, so the git-ignored `data/` can never reach the
+Space:
+
+```bash
+hf auth login
+mkdir ../space-export
+git archive space | tar -x -C ../space-export
+hf upload <your-username>/multi-provider-agent ../space-export . --repo-type space --commit-message "Deploy space branch"
 ```
 
 ## Re-syncing after a change to `main`
@@ -116,9 +138,12 @@ git merge main -m "chore: sync space branch with main"
 git checkout --ours README.md
 git add README.md
 git commit --no-edit
-git push space space:main
 git checkout main
 ```
+
+Then repeat step 4 into an empty export directory. A file deleted on `main`
+stays in the Space until it is removed there too: `hf upload` adds and
+replaces, it does not delete.
 
 `--ours` keeps the Space's `README.md` and discards the GitHub one, which is the
 only file the two branches are meant to disagree about.
