@@ -249,7 +249,10 @@ with gr.Blocks(title="multi-provider-agent") as demo:
         "A GAIA benchmark agent that keeps working when the LLM provider does "
         "not. It scores **12/20** on the evaluation set used by the "
         "HuggingFace Agents Course, and the local scoring harness predicted "
-        "that number exactly."
+        "that number exactly.\n\n"
+        "Source, architecture notes and results: "
+        "[github.com/Geropose/multi-provider-agent]"
+        "(https://github.com/Geropose/multi-provider-agent)"
     )
 
     with gr.Tab("Answer normalizer"):
