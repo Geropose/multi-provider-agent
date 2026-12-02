@@ -40,7 +40,7 @@ development.
 - **Failure-aware retries.** Per-minute limits wait; daily quotas, outages and
   oversized requests rotate to another model immediately. Non-transient errors
   propagate instead of burning time.
-- **Deterministic answer normalization** for exact-match grading, covered by 20
+- **Deterministic answer normalization** for exact-match grading, covered by 21
   regression cases that run without an API key.
 - **Six tools** covering web search, page reading, tabular and document files,
   script execution, vision and audio transcription.
@@ -153,8 +153,16 @@ Scoring requires GAIA's validation file, which is **not distributed here** — s
 [docs/SETUP.md](docs/SETUP.md). Without it the agent still runs; it just stops
 reporting a score.
 
+Run the tests with `pip install -r requirements-dev.txt` and then `pytest`.
+They need no API key and no network.
+
+`app.py` is built to run as a HuggingFace Space. The answer normalizer and the
+benchmark results run there without a key; the full evaluation is restricted to
+the Space owner, because it spends that Space's provider quota.
+
 Full instructions: [docs/SETUP.md](docs/SETUP.md).
 Design rationale and decision records: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Publishing it as a HuggingFace Space: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Project structure
 
@@ -163,10 +171,15 @@ Design rationale and decision records: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 ├── app.py                    # Gradio entry point (HuggingFace Space)
 ├── src/
 │   ├── providers.py          # Backend selection, error classification, rotation
+│   ├── observability.py      # Optional tracing; off unless Langfuse is configured
 │   ├── agent.py              # Prompt assembly and agent construction
 │   ├── tools.py              # Six tools: web, files, code, vision, audio
-│   ├── answer.py             # Exact-match normalization + 20 regression cases
+│   ├── answer.py             # Exact-match normalization
 │   └── gaia_api.py           # Scoring API client
+├── tests/
+│   ├── test_answer.py        # 21 normalization cases, each from a real failure
+│   ├── test_providers.py     # Failure classification, backend dispatch, pool
+│   └── test_imports.py       # Every name imported from src exists
 ├── scripts/
 │   ├── run_local.py          # Run and score without submitting
 │   ├── submit.py             # Submit stored answers
@@ -174,8 +187,15 @@ Design rationale and decision records: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 │   ├── check_models.py       # Which of them work under real conditions
 │   └── diagnose.py           # Why the active provider is failing
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   └── SETUP.md
+│   ├── ARCHITECTURE.md       # Design rationale and decision records
+│   ├── RESULTS.md            # The benchmark run, question by question
+│   ├── SETUP.md              # Running it locally
+│   └── DEPLOY.md             # Publishing it as a HuggingFace Space
+├── .github/workflows/ci.yml  # Lint and tests on every push
+├── pyproject.toml            # Tool configuration; not a packaging manifest
+├── requirements.txt          # Runtime, pinned
+├── requirements-dev.txt      # Adds pytest and ruff
+├── requirements-observability.txt  # Adds Langfuse tracing (optional)
 └── data/                     # Git-ignored: benchmark fixtures and results
 ```
 

@@ -217,10 +217,11 @@ content. The fix is to check `content-type` and route to `pypdf`; it is
 responsible for one benchmark miss and is the highest-value improvement
 outstanding.
 
-**No automated test suite.** `src/answer.py` carries 20 regression cases and
-error classification has been checked ad hoc, but there is no `pytest` suite,
-no CI, and no coverage measurement. Tool behaviour and the agent loop are
-untested.
+**The tested surface is the deterministic one.** A `pytest` suite covers the
+answer normalizer, provider failure classification, backend selection and the
+model pool, and CI runs it on every push. What it does not cover is everything
+that needs a live model or the network: the six tools, the agent loop, and
+`gaia_api`. Coverage is not measured.
 
 **Error classification depends on vendor wording.** See ADR-4.
 
@@ -254,5 +255,11 @@ GPU. Deployed, it needs a hosted provider and its key.
 - **Log the provider's message on every retry from the start.** The first retry
   implementation printed only `waiting 20s`, which made a working retry
   indistinguishable from a stuck loop and delayed a diagnosis by two attempts.
-- **Add a `pytest` suite.** The regression cases in `answer.py` are the most
-  valuable safety net in the project and they live in a `__main__` block.
+- **Add a `pytest` suite.** Done, after the fact. The regression cases lived in
+  a `__main__` block that nothing ran; moving them out and writing the
+  classification tests immediately surfaced a defect the ad-hoc checks had
+  missed for months -- `413` was matched as a bare substring, so a per-minute
+  ceiling reading `limit 4130 tokens per minute` was classified as an oversized
+  request and rotated a healthy model away. The same word-boundary bug had
+  already been found and fixed for `500`-`504` fifteen lines below, in the
+  other list. Diagnosing a class of bug does not fix its other instances.
