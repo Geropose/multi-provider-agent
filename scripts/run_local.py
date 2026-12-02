@@ -22,24 +22,35 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# .env is read here rather than in a library module: an import with a side
+# effect on the environment is the kind of thing that works until two entry
+# points disagree about the order they run in. Values already exported win.
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(override=False)
+except ImportError:
+    pass
+
 # Windows consoles default to cp1252: printing a question containing a
 # non-Latin character raises UnicodeEncodeError and kills the whole run.
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
         stream.reconfigure(encoding="utf-8", errors="replace")
 
-# --backend is handled before importing the agent, because the provider module
-# reads MODEL_BACKEND at import time. It exists because environment variables
-# do not survive closing a terminal: a new window silently fell back to the
-# default backend and the run died asking for another vendor's key.
+from src import gaia_api, observability
+from src.agent import answer_question, build_agent, describe_backend
+from src.answer import normalize
+
+# --backend exists because environment variables do not survive closing a
+# terminal: a new window silently fell back to the default backend and the run
+# died asking for another vendor's key. It no longer has to run before the
+# imports -- the provider module reads MODEL_BACKEND when it is asked, not when
+# it is loaded -- but it still has to run before the agent is built.
 if "--backend" in sys.argv:
     _index = sys.argv.index("--backend")
     if _index + 1 < len(sys.argv):
         os.environ["MODEL_BACKEND"] = sys.argv[_index + 1].lower()
-
-from src import gaia_api
-from src.agent import answer_question, build_agent, describe_backend
-from src.answer import normalize
 
 RESULTS_FILE = "data/results.json"
 GROUND_TRUTH_FILE = "data/gaia_validation.jsonl"
@@ -130,6 +141,9 @@ def main():
                 pending.append(task)
         tasks = pending
 
+    # Started before the agent is built, so the instrumentation is in place
+    # for the very first model call rather than from the second question on.
+    print(f"Tracing: {observability.start_tracing()}")
     print(f"Running {len(tasks)} question(s)  |  {describe_backend()}")
     print(f"Ground truth available for {len(truth)} tasks"
           if truth else "No ground truth file: answers will not be scored")
@@ -203,6 +217,10 @@ def main():
     for record in results:
         mark = "  " if record["correct"] is None else ("OK" if record["correct"] else "XX")
         print(f"  {mark} {record['task_id'][:8]}  {record['answer']!r}")
+
+    # Spans are batched, so the last question can still be in the buffer when
+    # the process exits.
+    observability.flush()
 
     missed = [r for r in results if r["correct"] is False]
     if missed:

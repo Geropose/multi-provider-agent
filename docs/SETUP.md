@@ -143,6 +143,54 @@ The agent loop and the tools are not covered, because both need a live model or
 live network. See the limitations section of
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Tracing (optional)
+
+A run reports a score. It does not, on its own, report what a question cost, how
+long a step took, or how often each class of provider failure fired. Langfuse
+answers those, and it is off unless you configure it.
+
+```bash
+pip install -r requirements-observability.txt
+```
+
+Then set three variables. `.env` in the repository root is read by every entry
+point — it is git-ignored, and values already exported in your shell win over it:
+
+```
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_HOST=https://cloud.langfuse.com
+```
+
+Keys come from your Langfuse project under *Settings → API Keys*. **Check the
+host.** Langfuse's US and EU clouds are separate deployments on different
+domains, and keys from one are rejected by the other — the failure looks like
+bad credentials rather than a wrong address. Copy the host from *Settings →
+General*. `LANGFUSE_BASE_URL` is accepted as an alias, because that is the name
+Langfuse's own setup snippet uses.
+
+`run_local.py` prints what it decided on the line above the run:
+
+```
+Tracing: tracing on -> https://us.cloud.langfuse.com
+Tracing: tracing off (LANGFUSE_SECRET_KEY not set)
+Tracing: tracing off (credentials rejected by https://cloud.langfuse.com -- ...)
+```
+
+Without the keys, or without the packages, the agent behaves exactly as it does
+otherwise: no imports are attempted and no network call is made. Tracing is a
+lens on the run, so it is never allowed to fail one — every path through
+`src/observability.py` degrades to a printed line.
+
+Instrumentation is not hand-written. `openinference-instrumentation-smolagents`
+patches smolagents, so the agent loop, every tool call and every model call are
+captured without a decorator anywhere in `src/`. Wrapping our own call sites
+would have traced only the places we remembered to wrap, which is the blind spot
+tracing exists to remove.
+
+To trace the full evaluation running inside a Space, add the same three as Space
+variables, with the secret key stored as a **secret** rather than a variable.
+
 ## Diagnostics
 
 When a provider misbehaves, these answer three different questions:

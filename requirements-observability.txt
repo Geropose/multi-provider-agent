@@ -1,0 +1,14 @@
+# Optional: tracing, token accounting and latency for a run.
+#
+# Deliberately not in requirements.txt. That file is pinned to exactly what the
+# benchmark run reported in docs/RESULTS.md used, and it is what a Space installs
+# to serve the app -- neither should grow a dependency that only exists to watch
+# the run happen. Without these packages src/observability.py degrades to a
+# printed line saying tracing is off, and nothing else changes.
+#
+#   pip install -r requirements-observability.txt
+
+-r requirements.txt
+
+langfuse==4.15.1
+openinference-instrumentation-smolagents==0.1.37
