@@ -15,8 +15,16 @@ target-version = "py312"
 # real mistakes. Line length (E5) is left out on purpose so the linter does not
 # argue with the existing prose comments, which are the point of this codebase.
 select = ["E4", "E7", "E9", "F"]
-# E402 (import not at top of file) is disabled because two entry points depend
-# on it: scripts/run_local.py must read --backend into the environment before
-# importing the agent, since src/providers.py reads MODEL_BACKEND at import
-# time, and app.py does the same. Both are commented at the import site.
+# E402 (import not at top of file) is disabled for three entry points that have
+# to run a statement before their imports: app.py, scripts/run_local.py and
+# scripts/submit.py force UTF-8 on stdout and stderr before importing anything
+# that prints, because a Windows console defaults to cp1252 and one accented
+# character in a question kills the whole run; run_local.py and submit.py also
+# insert the repository root on sys.path so `src` resolves when they are called
+# as scripts. Each is commented at the import site.
+#
+# It used to be ignored for a fourth reason -- MODEL_BACKEND was read into a
+# module-level constant, so --backend had to be written into the environment
+# before importing the agent. That is gone: the backend is read when it is
+# asked for.
 ignore = ["E402"]

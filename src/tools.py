@@ -21,6 +21,8 @@ import zipfile
 
 from smolagents import tool
 
+from src.providers import active_backend
+
 # GAIA attachments are named after the task_id: a 36-character UUID. The model
 # retypes it wrong often enough to matter, then fails to notice it is reading an
 # error message instead of a file and answers 0.00 with full confidence. Before
@@ -52,7 +54,6 @@ def _resolve_path(path):
 
 # Vision follows the active backend. Left pinned to one provider it would ask
 # for a key the user does not have while every other tool works fine.
-VISION_BACKEND = os.environ.get("MODEL_BACKEND", "ollama").lower()
 VISION_MODELS = {
     "ollama": os.environ.get("OLLAMA_VISION_MODEL", "ollama_chat/qwen2.5vl:7b"),
     "gemini": os.environ.get("GEMINI_MODEL_ID", "gemini/gemini-flash-latest"),
@@ -353,7 +354,7 @@ def analyze_image(path: str, question: str) -> str:
          "image_url": {"url": f"data:image/{mime};base64,{encoded}"}},
     ]
 
-    model = VISION_MODELS.get(VISION_BACKEND)
+    model = VISION_MODELS.get(active_backend())
     if not model:
         # Tells the agent what to do, not just what broke.
         return ("ERROR: no vision model is configured for this backend. Do not "

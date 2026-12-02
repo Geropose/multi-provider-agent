@@ -18,6 +18,9 @@ from src.providers import (
     DEFAULT_WAIT_SECONDS,
     SATURATION_WAIT_SECONDS,
     PooledModel,
+    active_backend,
+    active_model_id,
+    build_model,
     classify_error,
     suggested_wait,
     summarise_error,
@@ -153,6 +156,81 @@ def test_413_matches_on_word_boundaries():
     assert classify_error(
         ProviderError("Error code: 413 - Request entity too large")
     ) == "oversized"
+
+
+# ---------------------------------------------------------------------------
+# Backend selection: read when asked, not when imported
+# ---------------------------------------------------------------------------
+
+# These tests exist because of what they used to be impossible to write.
+# MODEL_BACKEND was read into a module-level constant, so switching backends in
+# a test meant reimporting the module, and both entry points had to write the
+# environment before their imports -- an ordering dependency that fails
+# silently, by selecting the wrong provider rather than by raising.
+
+BACKENDS = ["ollama", "gemini", "groq", "anthropic", "hf"]
+
+
+def test_the_backend_is_read_at_call_time(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "groq")
+    assert active_backend() == "groq"
+    monkeypatch.setenv("MODEL_BACKEND", "gemini")
+    assert active_backend() == "gemini"
+
+
+def test_the_backend_defaults_to_ollama(monkeypatch):
+    """The local backend is the default: it costs nothing and needs no key."""
+    monkeypatch.delenv("MODEL_BACKEND", raising=False)
+    assert active_backend() == "ollama"
+
+
+def test_the_backend_is_case_insensitive(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "GeMiNi")
+    assert active_backend() == "gemini"
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_every_backend_names_a_model(monkeypatch, backend):
+    monkeypatch.setenv("MODEL_BACKEND", backend)
+    model_id = active_model_id()
+    assert model_id and isinstance(model_id, str)
+
+
+@pytest.mark.parametrize("backend,variable", [
+    ("gemini", "GEMINI_API_KEY"),
+    ("groq", "GROQ_API_KEY"),
+    ("anthropic", "ANTHROPIC_API_KEY"),
+    ("hf", "HF_TOKEN"),
+])
+def test_each_backend_asks_for_its_own_key(monkeypatch, backend, variable):
+    """Dispatch is verified by which key the failure names.
+
+    No network and no credentials: the point is that the request reached the
+    right branch, and the missing-key error is the cheapest proof of that.
+    """
+    for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY",
+                 "HF_TOKEN", "HUGGINGFACEHUB_API_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(RuntimeError) as excinfo:
+        build_model(backend=backend)
+    assert variable in str(excinfo.value)
+
+
+def test_an_explicit_backend_overrides_the_environment(monkeypatch):
+    monkeypatch.setenv("MODEL_BACKEND", "ollama")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(RuntimeError) as excinfo:
+        build_model(backend="groq")
+    assert "GROQ_API_KEY" in str(excinfo.value)
+
+
+def test_an_unknown_backend_says_which_ones_exist(monkeypatch):
+    with pytest.raises(RuntimeError) as excinfo:
+        build_model(backend="chirimoya")
+    message = str(excinfo.value)
+    assert "chirimoya" in message
+    for backend in BACKENDS:
+        assert backend in message
 
 
 # ---------------------------------------------------------------------------

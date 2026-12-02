@@ -44,7 +44,7 @@ def classify(error):
 
 
 def main():
-    backend = providers.BACKEND
+    backend = providers.active_backend()
     pool = providers.POOLS.get(backend)
     if not pool:
         print(f"Backend '{backend}' has no pool to check.")

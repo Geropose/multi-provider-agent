@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src import providers
-from src.agent import MAX_STEPS, build_prompt
+from src.agent import build_prompt, default_max_steps
 
 ACTIONS = {
     "minute": "wait (the window resets on its own)",
@@ -51,13 +51,13 @@ def probe(model, messages, label, max_tokens=20):
 
 
 def main():
-    backend = providers.BACKEND
+    backend = providers.active_backend()
     model = providers.active_model_id()
     max_tokens = providers.MAX_TOKENS.get(backend, 4096)
 
     print(f"backend   : {backend}")
     print(f"model     : {model}")
-    print(f"max_steps : {MAX_STEPS}")
+    print(f"max_steps : {default_max_steps()}")
 
     prompt = build_prompt("How many studio albums were published by Mercedes "
                           "Sosa between 2000 and 2009 (included)?")

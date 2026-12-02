@@ -17,7 +17,16 @@ import time
 
 from smolagents import HfApiModel, LiteLLMModel
 
-BACKEND = os.environ.get("MODEL_BACKEND", "ollama").lower()
+def active_backend() -> str:
+    """The backend MODEL_BACKEND names, read at call time.
+
+    This was a module-level constant. Binding it at import forced both entry
+    points to write the environment before importing this module -- an
+    import-order dependency that is invisible until it silently selects the
+    wrong provider -- and made the dispatch in build_model() unreachable from a
+    test without reimporting the module.
+    """
+    return os.environ.get("MODEL_BACKEND", "ollama").lower()
 
 MAX_ATTEMPTS = 6
 DEFAULT_WAIT_SECONDS = 20
@@ -107,7 +116,7 @@ def active_model_id() -> str:
         "gemini": GEMINI_MODEL_ID,
         "groq": GROQ_MODEL_ID,
         "anthropic": ANTHROPIC_MODEL_ID,
-    }.get(BACKEND, HF_MODEL_ID)
+    }.get(active_backend(), HF_MODEL_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -294,9 +303,15 @@ def _require(variable, where):
     return value
 
 
-def build_model():
-    """Return the model for the active backend, with the same interface."""
-    if BACKEND == "ollama":
+def build_model(backend: str = None):
+    """Return the model for a backend, with the same interface for all of them.
+
+    `backend` defaults to whatever MODEL_BACKEND names. Passing it explicitly is
+    what makes the dispatch testable.
+    """
+    backend = (backend or active_backend()).lower()
+
+    if backend == "ollama":
         # No pool and no retries: this runs locally, so there is no quota to
         # exhaust and no third party to wait for. A failure here is real.
         return LiteLLMModel(
@@ -307,22 +322,22 @@ def build_model():
             repeat_penalty=OLLAMA_REPEAT_PENALTY,
         )
 
-    if BACKEND == "gemini":
+    if backend == "gemini":
         _require("GEMINI_API_KEY", "https://aistudio.google.com/apikey")
         return PooledModel(model_id=GEMINI_MODEL_ID,
                            max_tokens=GEMINI_MAX_TOKENS, pool=GEMINI_POOL)
 
-    if BACKEND == "groq":
+    if backend == "groq":
         _require("GROQ_API_KEY", "https://console.groq.com/keys")
         return PooledModel(model_id=GROQ_MODEL_ID,
                            max_tokens=GROQ_MAX_TOKENS, pool=GROQ_POOL)
 
-    if BACKEND == "anthropic":
+    if backend == "anthropic":
         _require("ANTHROPIC_API_KEY", "https://console.anthropic.com")
         return PooledModel(model_id=ANTHROPIC_MODEL_ID,
                            max_tokens=ANTHROPIC_MAX_TOKENS)
 
-    if BACKEND == "hf":
+    if backend == "hf":
         token = (os.environ.get("HF_TOKEN")
                  or os.environ.get("HUGGINGFACEHUB_API_TOKEN"))
         if not token:
@@ -333,5 +348,5 @@ def build_model():
                           max_tokens=HF_MAX_TOKENS)
 
     raise RuntimeError(
-        f"Unknown backend {BACKEND!r}. "
+        f"Unknown backend {backend!r}. "
         "Valid values: ollama, gemini, groq, anthropic, hf")

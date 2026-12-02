@@ -4,7 +4,7 @@ A smolagents CodeAgent: instead of emitting JSON tool calls, the model writes
 Python that calls the tools as functions, and that code runs in a restricted
 interpreter. It buys a lot -- filtering, summing and sorting happen in the same
 step as the lookup -- at the cost of two constraints worth knowing, both
-documented against MAX_STEPS and AUTHORIZED_IMPORTS below.
+documented against default_max_steps() and AUTHORIZED_IMPORTS below.
 """
 
 import os
@@ -12,7 +12,7 @@ import os
 from smolagents import CodeAgent
 from smolagents.monitoring import LogLevel
 
-from src.providers import BACKEND, active_model_id, build_model
+from src.providers import active_backend, active_model_id, build_model
 from src.tools import ALL_TOOLS
 
 # Every step is one request, and on a free tier requests are the scarce
@@ -20,7 +20,11 @@ from src.tools import ALL_TOOLS
 # within three steps. Steps four onward only re-confirmed what was already
 # known, so the ceiling is set where the returns stop.
 _DEFAULT_STEPS = {"hf": "8", "anthropic": "12"}
-MAX_STEPS = int(os.environ.get("MAX_STEPS", _DEFAULT_STEPS.get(BACKEND, "6")))
+
+
+def default_max_steps() -> int:
+    return int(os.environ.get("MAX_STEPS",
+                              _DEFAULT_STEPS.get(active_backend(), "6")))
 
 # The CodeAgent sandbox is an allowlist, not real Python. "io" is here because
 # the model reaches for `from io import StringIO` to parse CSV in memory, and
@@ -88,7 +92,8 @@ MAX_INLINE_CHARS = 30000
 
 
 def describe_backend() -> str:
-    return f"backend={BACKEND}  model={active_model_id()}  max_steps={MAX_STEPS}"
+    return (f"backend={active_backend()}  model={active_model_id()}  "
+            f"max_steps={default_max_steps()}")
 
 
 def build_agent(max_steps: int = None, verbose: bool = True) -> CodeAgent:
@@ -96,7 +101,7 @@ def build_agent(max_steps: int = None, verbose: bool = True) -> CodeAgent:
     return CodeAgent(
         tools=ALL_TOOLS,
         model=build_model(),
-        max_steps=max_steps or MAX_STEPS,
+        max_steps=max_steps or default_max_steps(),
         additional_authorized_imports=AUTHORIZED_IMPORTS,
         verbosity_level=LogLevel.INFO if verbose else LogLevel.ERROR,
     )
