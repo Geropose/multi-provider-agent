@@ -135,6 +135,26 @@ def test_oversized_wins_over_the_rate_limit_it_arrives_as():
     assert classify_error(exc) == "oversized"
 
 
+def test_413_matches_on_word_boundaries():
+    """The same regression as the status codes above, in the other list.
+
+    413 was still a bare substring here long after 500-504 had been given word
+    boundaries. Because this branch is evaluated before the rate-limit one, any
+    per-minute ceiling whose digits happened to contain 413 -- "limit 4130
+    tokens per minute" -- never reached the right verdict: it rotated a healthy
+    model away and marked it spent for the rest of the run.
+    """
+    assert classify_error(
+        ProviderError("Rate limit reached: limit 4130 tokens per minute")
+    ) == "minute"
+    assert classify_error(ProviderError("Quota exceeded: 41300 TPM")) == "minute"
+    # A real 413 still has to be caught, and this wording is not covered by any
+    # of the phrase markers.
+    assert classify_error(
+        ProviderError("Error code: 413 - Request entity too large")
+    ) == "oversized"
+
+
 # ---------------------------------------------------------------------------
 # Not transient: let it propagate
 # ---------------------------------------------------------------------------

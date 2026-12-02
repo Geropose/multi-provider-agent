@@ -141,9 +141,15 @@ def classify_error(exc):
 
     # The request alone exceeds the entire per-minute budget. This arrives with
     # a 429 but is not transient: waiting does not shrink the request.
+    #
+    # 413 is matched with word boundaries for the same reason 500-504 are below.
+    # As a bare substring it fires on "limit 4130 tokens per minute", which is a
+    # per-minute limit that should wait -- and because this branch is evaluated
+    # before the rate-limit one, that message never reached the right verdict:
+    # it rotated a healthy model and marked it spent for the rest of the run.
     oversized = ("request too large", "reduce your message size",
-                 "payload too large", "413", "context length", "maximum context")
-    if any(marker in lowered for marker in oversized):
+                 "payload too large", "context length", "maximum context")
+    if any(marker in lowered for marker in oversized) or re.search(r"\b413\b", text):
         return "oversized"
 
     # Providers word rate limits differently: Gemini says RESOURCE_EXHAUSTED,
