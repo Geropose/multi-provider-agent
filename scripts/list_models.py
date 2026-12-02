@@ -15,6 +15,16 @@ import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# .env is read here rather than in a library module: an import with a side
+# effect on the environment is the kind of thing that works until two entry
+# points disagree about the order they run in. Values already exported win.
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(override=False)
+except ImportError:
+    pass
+
 # Groq is OpenAI-compatible, so it shares a response shape with most vendors;
 # Gemini uses its own.
 PROVIDERS = {

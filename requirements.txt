@@ -2,6 +2,7 @@
 # releases. Frozen 2026-08-25 from the environment of the reported run.
 gradio[oauth]==6.24.0
 requests==2.34.2
+python-dotenv==1.2.2
 pandas==3.0.5
 smolagents==1.13.0
 litellm==1.95.0
